@@ -1,5 +1,6 @@
 // จานอาหารในห้อง: แตะจาน → เลือกอาหารใส่ไว้ หิวเมื่อไหร่ไดโนเดินมากินเอง (อยู่ได้ครึ่งวันแล้วเน่า ต้องใส่ใหม่)
 // เผื่อวันที่ไม่มีเวลาเข้ามาป้อนเอง
+import { logDino } from '../../lib/activity';
 import { coll } from '../../lib/store';
 import type { Dino } from '../../lib/types';
 import { openSheet, toast } from '../../ui/overlays';
@@ -53,16 +54,17 @@ function BowlSheet({ id, d, close, onFilled }: { id: string; d: Dino; close: () 
   const cur = bowlFood(d);
   const pantry = pantryOf(d);
 
-  const save = async (fn: (x: Dino, t: number) => Dino | string) => {
+  const save = async (fn: (x: Dino, t: number) => Dino | string, log: string, detail?: Record<string, unknown>) => {
     const x = await coll.get('dino', id);
     if (!x) return null;
     const r = fn(x, Date.now());
     if (typeof r === 'string') { toast(r); return null; }
     await coll.save('dino', r);
+    logDino(log, r, detail);
     return r;
   };
   const fill = async (f: Food) => {
-    const r = await save((x, t) => actions.fillBowl(x, t, f));
+    const r = await save((x, t) => actions.fillBowl(x, t, f), 'fillBowl', { food: f.name });
     if (!r) return;
     sfx.pop();
     close();
@@ -70,7 +72,7 @@ function BowlSheet({ id, d, close, onFilled }: { id: string; d: Dino; close: () 
     onFilled?.(r);
   };
   const dump = async () => {
-    if (!(await save(actions.emptyBowl))) return;
+    if (!(await save(actions.emptyBowl, 'emptyBowl'))) return;
     sfx.sweep();
     close();
     toast('เทอาหารในจานทิ้งแล้ว');

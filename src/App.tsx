@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ComponentType, type LazyExoticComponent } from 'react';
-import { useMe } from './lib/auth';
+import { logActivity } from './lib/activity';
+import { getMeOrNull, useMe } from './lib/auth';
 import { handleSpotifyCallback } from './lib/spotify';
 import { initSync } from './lib/sync';
 import { MusicHost } from './features/music/Music';
@@ -25,6 +26,10 @@ const readTab = (): Route => {
 };
 
 initSync();
+// บันทึกว่าใครเปิดแอป (ตอนเปิด/กลับมาที่แอป เว้นอย่างน้อย 30 นาทีต่อครั้ง) — ดูได้ที่หลังบ้าน
+const logOpen = () => { if (getMeOrNull()) logActivity('app.open', { throttleMs: 30 * 60_000 }); };
+logOpen();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) logOpen(); });
 // กลับมาจากหน้าล็อกอิน Spotify (เชื่อมต่อเพื่อค้นหาเพลง)
 handleSpotifyCallback().then(r => {
   if (r === 'ok') toast('เชื่อมต่อ Spotify แล้ว 🎵');

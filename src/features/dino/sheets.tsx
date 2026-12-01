@@ -1,4 +1,5 @@
 // ชีตของเกมไดโน: ตั้งชื่อ, สมุดไดโน, รายละเอียดสายพันธุ์
+import { logDino } from '../../lib/activity';
 import { useState } from 'react';
 import { fmtDate, toStr } from '../../lib/date';
 import { coll } from '../../lib/store';
@@ -18,7 +19,8 @@ function NameForm({ d, close }: { d: Dino; close: () => void }) {
   const [name, setName] = useState(d.name || '');
   const save = async () => {
     const cur = (await coll.get('dino', d.id)) || d; // ใช้ข้อมูลล่าสุด ไม่ทับค่าที่อีกเครื่องเพิ่งอัปเดต
-    await coll.save('dino', { ...cur, name: name.trim() });
+    const r = await coll.save('dino', { ...cur, name: name.trim() });
+    logDino('rename', r, { from: cur.name || null, to: name.trim() });
     close();
   };
   return (

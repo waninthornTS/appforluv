@@ -8,12 +8,12 @@
   "oy": 0
  },
  "diplo-adult--hat-santa": {
-  "w": 561,
-  "h": 444,
+  "w": 562,
+  "h": 490,
   "bw": 560,
   "bh": 444,
-  "ox": 1,
-  "oy": 0
+  "ox": 2,
+  "oy": 46
  },
  "diplo-baby--hat-santa": {
   "w": 561,

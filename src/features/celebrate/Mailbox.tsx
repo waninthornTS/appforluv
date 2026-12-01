@@ -75,7 +75,7 @@ function MailboxSheet({ today, close, onOpenAnniv }: { today: string; close: () 
     // เปิดครั้งแรก → ย้ายไปจดหมายเก่าทันที (ซิงก์ไปอีกเครื่องด้วย)
     if (!it.doc!.openedAt) {
       const cur = await coll.get('letters', it.id);
-      if (cur && !cur.openedAt) await coll.save('letters', { ...cur, openedAt: Date.now() });
+      if (cur && !cur.openedAt) await coll.save('letters', { ...cur, openedAt: Date.now() }, { log: 'letters.open' });
     }
   };
   const remove = async (l: LetterDoc) => {

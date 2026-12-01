@@ -2,7 +2,7 @@
 import { memo, useEffect } from 'react';
 import { TH_DAYS, TH_MONTHS_S } from '../lib/date';
 import { periodOf, SKY, useNow } from '../lib/sky';
-import { isXmas } from '../lib/theme';
+import { useIsXmas } from '../lib/theme';
 import { MenuButton } from './Settings';
 
 // ดาวตำแหน่งคงที่ (ไม่สุ่มใหม่ทุกครั้งที่เปิด)
@@ -10,6 +10,7 @@ const STARS = Array.from({ length: 34 }, (_, i) => ({ x: (i * 53.7) % 100, y: (i
 
 export const SkyBackground = memo(function SkyBackground() {
   const period = periodOf(useNow(60_000).getHours());
+  const isXmas = useIsXmas();
   useEffect(() => {
     document.documentElement.dataset.sky = period;
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', SKY[period].theme);

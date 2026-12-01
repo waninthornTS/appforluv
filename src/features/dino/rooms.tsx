@@ -1,7 +1,7 @@
 // ห้องแบบมินิมอล + ตัวไดโนที่เดินไปมาได้ (แตะพื้นตรงไหน เดินไปตรงนั้น)
 import { useCallback, useEffect, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
 import type { DinoOutfit, DinoSpecies } from '../../lib/types';
-import { isXmas } from '../../lib/theme';
+import { useIsXmas } from '../../lib/theme';
 import type { Mood } from './art';
 import type { Food, Stage } from './species';
 import { DinoSprite, type Pose } from './Sprite';
@@ -29,6 +29,7 @@ export function Room({ kind, night = false, dark = false, children, onFloorTap, 
     const depth = Math.max(0, Math.min(1, (fromBottom - .06) / .3));
     onFloorTap(Math.max(14, Math.min(86, x)), depth, e);
   };
+  const isXmas = useIsXmas();
   return (
     <div ref={ref} className={`dino-room mroom mroom-${kind} ${night ? 'night' : ''} ${dark ? 'dark' : ''} ${className}`} onPointerDown={down}>
       <div className="mroom-wall" />

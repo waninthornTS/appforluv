@@ -1,4 +1,5 @@
 // ตู้เสื้อผ้าไดโน (ไอคอนไม้แขวนเสื้อในห้อง / แตะตัวในสวน) — เลือกหมวก ชุด รองเท้า แยกชิ้นได้ ใส่แล้วบันทึกทันที สองเครื่องเห็นเหมือนกัน
+import { logDino } from '../../lib/activity';
 import { useState } from 'react';
 import { coll, useItem } from '../../lib/store';
 import type { Dino, DinoOutfit } from '../../lib/types';
@@ -36,7 +37,8 @@ async function saveOutfit(id: string, change: (o: DinoOutfit) => DinoOutfit) {
   if (!cur) return;
   const next = change({ ...(cur.outfit || {}) });
   (Object.keys(next) as (keyof DinoOutfit)[]).forEach(k => { if (!next[k]) delete next[k]; });
-  await coll.save('dino', { ...cur, outfit: next });
+  const r = await coll.save('dino', { ...cur, outfit: next });
+  logDino('outfit', r, { outfit: next }, 5_000);
 }
 
 const CATS: OutfitCat[] = ['hat', 'body', 'shoes'];

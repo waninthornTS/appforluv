@@ -1,4 +1,5 @@
 // เมนูแฮมเบอร์เกอร์มุมซ้ายบน → เมนูสไลด์ออกมาจากทางซ้าย (ตั้งค่า: รีเฟรช/อัปเดตแอป, เชื่อมต่อ Spotify, ออกจากระบบ)
+import { logDino } from '../lib/activity';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { connectSpotify, disconnectSpotify, spotifyReady, useSpotifyAuth } from '../lib/spotify';
@@ -116,6 +117,7 @@ export async function toggleDinoPause(id: string) {
   const r = cur.paused ? resumeDino(cur, Date.now()) : pauseDino(cur, Date.now());
   if (typeof r === 'string') { toast(r); return null; }
   await coll.save('dino', r);
+  logDino(r.paused ? 'pause' : 'resume', r);
   return r;
 }
 

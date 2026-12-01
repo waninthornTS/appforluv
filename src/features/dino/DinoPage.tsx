@@ -1,4 +1,5 @@
 // เกมเลี้ยงไดโน — เลี้ยงด้วยกันทีละตัว ซิงก์สองเครื่อง · โตครบแล้วย้ายไปวิ่งเล่นในสวนไดโน
+import { logDino } from '../../lib/activity';
 import { useEffect, useRef, useState } from 'react';
 import { createStore, useStore } from '../../lib/signal';
 import { useNow } from '../../lib/sky';
@@ -39,13 +40,14 @@ interface Fx { kind: FxKind; k: number; n: number }
 type Result = Dino | string | null;
 
 /** ทำแอ็กชันกับข้อมูลล่าสุดในเครื่องเสมอ (ไม่ทับของที่อีกเครื่องเพิ่งซิงก์มา) — ข้อความ = ทำไม่ได้, null = ไม่ต้องทำอะไร */
-async function run(id: string, fn: (d: Dino, t: number) => Result) {
+async function run(id: string, fn: (d: Dino, t: number) => Result, log?: string, detail?: Record<string, unknown>) {
   const cur = await coll.get('dino', id);
   if (!cur) return null;
   const r = fn(cur, Date.now());
   if (typeof r === 'string') toast(r);
   if (!r || typeof r === 'string') return null;
   await coll.save('dino', r);
+  if (log) logDino(log, r, detail); // บันทึกว่าใครทำอะไรกับไดโน (ดูได้ที่หลังบ้าน)
   return r;
 }
 /** รับไข่ใบใหม่ (ถ้าอีกเครื่องรับไปแล้ว ใช้ใบเดิม ไม่ทับ) */
@@ -191,7 +193,7 @@ function DinoHome({ d, all, now }: { d: Dino; all: Dino[]; now: number }) {
     try {
       sfx.click();
       const on = !fireLit(d, Date.now());
-      if (await run(d.id, on ? actions.fireOn : actions.fireOff)) {
+      if (await run(d.id, on ? actions.fireOn : actions.fireOff, on ? 'fireOn' : 'fireOff')) {
         sfx.lamp();
         toast(on ? 'เปิดเตาไฟแล้ว อุ่นสบาย 🔥 ตัวจะสกปรกช้าลง' : 'ปิดเตาไฟแล้ว');
       }
@@ -208,7 +210,7 @@ function DinoHome({ d, all, now }: { d: Dino; all: Dino[]; now: number }) {
     sfx.knock();
     const ok = await confirmSheet({ title: 'รับเลี้ยงไข่ใบใหม่ไหม?', message: `${nameOf(d)} จะย้ายไปวิ่งเล่นในสวนไดโน 🌳`, emoji: '🥚', ok: 'รับเลี้ยง', danger: false });
     if (!ok) return;
-    const r = await run(d.id, actions.retire);
+    const r = await run(d.id, actions.retire, 'adopt');
     if (!r) return;
     await startEgg(all.map(x => (x.id === r.id ? r : x)));
     toast(`${nameOf(d)} ย้ายไปอยู่ในสวนแล้ว 🌳`);
@@ -255,10 +257,10 @@ function DinoHome({ d, all, now }: { d: Dino; all: Dino[]; now: number }) {
       <div className="dino-page">
         <Head d={d} title={nameOf(d)} sub={sub} />
         <BedScene d={d} stage={stage} sleeping={sleeping}
-          onSleep={async () => { if (await run(d.id, actions.sleep)) sfx.lullaby(); }}
+          onSleep={async () => { if (await run(d.id, actions.sleep, 'sleep')) sfx.lullaby(); }}
           onWake={async () => {
             if (!(await confirmSheet({ title: 'ปลุกไดโนไหม?', message: 'กำลังหลับสบายเลย ถ้าปลุกตอนนี้จะงอนนิดนึงนะ', emoji: '😪', ok: 'เปิดไฟ', danger: false }))) return false;
-            if (await run(d.id, actions.wake)) sfx.wake();
+            if (await run(d.id, actions.wake, 'wake')) sfx.wake();
             return true;
           }} />
         {!sleeping && <button className="btn btn-ghost btn-block dino-back" onClick={() => setMode('room')}>ยังไม่นอน กลับไปเล่นก่อน</button>}
@@ -270,7 +272,7 @@ function DinoHome({ d, all, now }: { d: Dino; all: Dino[]; now: number }) {
     return (
       <div className="dino-page">
         <Head d={d} title="ให้อาหาร 🍽️" sub={nameOf(d)} />
-        <FeedScene d={d} stage={stage} night={night} onEat={async f => !!(await run(d.id, (x, t) => actions.feed(x, t, f)))} />
+        <FeedScene d={d} stage={stage} night={night} onEat={async f => !!(await run(d.id, (x, t) => actions.feed(x, t, f), 'feed', { food: f.name }))} />
         <button className="btn btn-ghost btn-block dino-back" onClick={() => setMode('room')}>อิ่มแล้ว กลับไปเล่น</button>
       </div>
     );
@@ -283,11 +285,11 @@ function DinoHome({ d, all, now }: { d: Dino; all: Dino[]; now: number }) {
         {PLAY_GAME === 'shoot' ? <>
           <Head d={d} title="ยิงไข่หาอาหาร 🥚" sub={nameOf(d)} onBack={() => setMode('room')} />
           <ShooterMode species={d.species} stage={stage} stats={gameStats(all, 'shoot')} canPlay={canPlay}
-            onFinish={async (who, score, prize) => !!(await run(d.id, (x, t) => actions.gameOver(x, t, who, score, prize, 'shoot')))} />
+            onFinish={async (who, score, prize) => !!(await run(d.id, (x, t) => actions.gameOver(x, t, who, score, prize, 'shoot'), 'play', { game: 'shoot', score, prize: prize.length }))} />
         </> : <>
           <Head d={d} title="วิ่งหาอาหาร 🏃" sub={nameOf(d)} onBack={() => setMode('room')} />
           <RunnerMode species={d.species} stage={stage} stats={gameStats(all)} canPlay={canPlay}
-            onFinish={async (who, score, prize) => !!(await run(d.id, (x, t) => actions.gameOver(x, t, who, score, prize)))} />
+            onFinish={async (who, score, prize) => !!(await run(d.id, (x, t) => actions.gameOver(x, t, who, score, prize), 'play', { game: 'run', score, prize: prize.length }))} />
         </>}
       </div>
     );
@@ -297,7 +299,7 @@ function DinoHome({ d, all, now }: { d: Dino; all: Dino[]; now: number }) {
     return (
       <div className="dino-page">
         <Head d={d} title="อาบน้ำ 🛁" sub={nameOf(d)} />
-        <BathScene d={d} stage={stage} onDone={async () => { setMode('room'); if (await run(d.id, actions.bath)) { play('sparkle', 2400); sfx.sparkle(); } }} />
+        <BathScene d={d} stage={stage} onDone={async () => { setMode('room'); if (await run(d.id, actions.bath, 'bath')) { play('sparkle', 2400); sfx.sparkle(); } }} />
         <button className="btn btn-ghost btn-block dino-back" onClick={() => setMode('room')}>ไว้ทีหลัง</button>
       </div>
     );
@@ -393,10 +395,10 @@ function DinoHome({ d, all, now }: { d: Dino; all: Dino[]; now: number }) {
         <Act e="🍖" t="ให้อาหาร" need={n.feed} onClick={() => { const no = actions.canEat(d, Date.now()); if (no) toast(no); else setMode('feed'); }} />
         <Act e="🛁" t="อาบน้ำ" need={n.bath} onClick={() => setMode('bath')} />
         <Act e="🛏️" t="เข้านอน" need={n.bed} onClick={() => setMode('bed')} />
-        <Act e="🧹" t="ทำความสะอาด" need={n.clean} onClick={async () => { const c = poops; if (await run(d.id, actions.clean)) { play('sweep', 2600, Math.max(1, c)); sfx.sweep(); setTimeout(sfx.sparkle, 1300); } }} />
-        <Act e="🤗" t="กอด" need={n.fun} onClick={async () => { if (await run(d.id, actions.hug)) { play('hug', 2000); sfx.hug(); } }} />
+        <Act e="🧹" t="ทำความสะอาด" need={n.clean} onClick={async () => { const c = poops; if (await run(d.id, actions.clean, 'clean')) { play('sweep', 2600, Math.max(1, c)); sfx.sweep(); setTimeout(sfx.sparkle, 1300); } }} />
+        <Act e="🤗" t="กอด" need={n.fun} onClick={async () => { if (await run(d.id, actions.hug, 'hug')) { play('hug', 2000); sfx.hug(); } }} />
         <Act e="🌵" t="เล่นด้วย" onClick={() => { const no = actions.canPlay(d, Date.now()); if (no) toast(no); else setMode('game'); }} />
-        <Act e="💊" t="ให้ยา" need={n.medicine} onClick={async () => { if (await run(d.id, actions.medicine)) { play('spoon', 2600); sfx.medicine(); setTimeout(sfx.sparkle, 1400); } }} />
+        <Act e="💊" t="ให้ยา" need={n.medicine} onClick={async () => { if (await run(d.id, actions.medicine, 'medicine')) { play('spoon', 2600); sfx.medicine(); setTimeout(sfx.sparkle, 1400); } }} />
         <Act e="📖" t="สมุดไดโน" onClick={() => openBook(all)} />
       </div>
     </div>
@@ -427,11 +429,13 @@ function EggView({ d }: { d: Dino }) {
       { transform: 'translateX(-50%) rotate(6deg)' }, { transform: 'translateX(-50%) rotate(0)' },
     ], { duration: 380, easing: 'ease-out' });
     queue.current = queue.current.then(async () => {
-      await run(d.id, (x, t) => {
+      const r = await run(d.id, (x, t) => {
         const r = actions.warm(x, t);
         if (typeof r === 'object' && r.status === 'alive') hatchedHere = d.id;
         return r;
       });
+      // แตะไข่รัวๆ บันทึกแค่ครั้งเดียวต่อ 5 นาที · ฟักออกมาบันทึกแยก
+      if (r) { if (r.status === 'alive') logDino('hatch', r); else logDino('warm', r, { taps: eggTaps(r) }, 5 * 60_000); }
     });
   };
   const n = eggTaps(d);

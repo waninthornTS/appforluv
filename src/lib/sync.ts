@@ -15,9 +15,9 @@ import type { CollectionName, PhotoRec } from './types';
 // (เวอร์ชันที่ build แล้วขึ้น GitHub Pages ยังซิงก์ตามปกติ)
 const devGuard = import.meta.env.DEV && /\.supabase\.co/.test(CLOUD.url);
 export const cloudEnabled = !!(CLOUD.url && CLOUD.anonKey) && !devGuard;
-const COLLS: CollectionName[] = ['memories', 'events', 'trips', 'about', 'dino', 'songs', 'spotify', 'letters'];
+const COLLS: CollectionName[] = ['memories', 'events', 'trips', 'about', 'dino', 'songs', 'spotify', 'letters', 'settings'];
 // หมวดที่เพิ่มทีหลัง (ต้องรัน supabase/*.sql ก่อน) — ส่งไม่ผ่านก็ข้ามไว้ ไม่ให้ไดอารี่/นัด/ทริปติดคิว
-const LATE_COLLS: CollectionName[] = ['dino', 'songs', 'spotify', 'letters'];
+const LATE_COLLS: CollectionName[] = ['dino', 'songs', 'spotify', 'letters', 'settings'];
 
 // ---------- สถานะสำหรับแสดงบนหน้าจอ ----------
 export interface SyncState {
@@ -35,8 +35,9 @@ type Op =
   | { kind: 'upsert'; coll: CollectionName; id: string; data: unknown }
   | { kind: 'delete'; coll: CollectionName; id: string }
   | { kind: 'photo'; id: string }
-  | { kind: 'photoDel'; id: string };
-const opKey = (o: Op) => (o.kind === 'photo' || o.kind === 'photoDel' ? `p:${o.id}` : `i:${o.id}`);
+  | { kind: 'photoDel'; id: string }
+  | { kind: 'log'; id: string; row: Record<string, unknown> }; // บันทึกกิจกรรม → activity_log (supabase/admin.sql)
+const opKey = (o: Op) => (o.kind === 'photo' || o.kind === 'photoDel' ? `p:${o.id}` : o.kind === 'log' ? `l:${o.id}` : `i:${o.id}`);
 
 let outbox: Op[] = [];
 let outboxLoaded: Promise<void> | undefined;
@@ -54,6 +55,7 @@ export const queueUpsert = (coll: CollectionName, item: { id: string }) => queue
 export const queueDelete = (coll: CollectionName, id: string) => queue({ kind: 'delete', coll, id });
 export const queuePhoto = (id: string) => queue({ kind: 'photo', id });
 export const queuePhotoDelete = (id: string) => queue({ kind: 'photoDel', id });
+export const queueLog = (row: { id: string } & Record<string, unknown>) => queue({ kind: 'log', id: row.id, row });
 
 // ---------- Supabase client (โหลดเฉพาะเมื่อเปิดใช้) ----------
 let client: SupabaseClient | undefined;
@@ -79,6 +81,9 @@ async function runOp(c: SupabaseClient, op: Op) {
     const row = op.kind === 'upsert' ? { id: op.id, coll: op.coll, data: op.data, deleted: false } : { id: op.id, coll: op.coll, data: {}, deleted: true };
     const { error } = await c.from('items').upsert(row);
     if (error) throw error;
+  } else if (op.kind === 'log') {
+    const { error } = await c.from('activity_log').insert(op.row);
+    if (error && error.code !== '23505') throw error; // 23505 = ส่งไปแล้ว (ซ้ำ) ถือว่าสำเร็จ
   } else if (op.kind === 'photo') {
     const rec = await db.get<PhotoRec>('photos', op.id);
     let body: Blob | undefined;
@@ -108,7 +113,7 @@ export function flush(): Promise<void> {
         try {
           await runOp(c, op);
         } catch (e) {
-          if ((op.kind === 'upsert' || op.kind === 'delete') && LATE_COLLS.includes(op.coll)) { skipped.add(op); lateError = e; continue; }
+          if (op.kind === 'log' || ((op.kind === 'upsert' || op.kind === 'delete') && LATE_COLLS.includes(op.coll))) { skipped.add(op); lateError = e; continue; }
           throw e;
         }
         outbox = outbox.filter(o => o !== op);

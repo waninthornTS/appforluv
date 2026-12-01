@@ -1,0 +1,19 @@
+/* =========================================================
+   สีพื้นหลังที่เลือกจากเว็บหลังบ้าน — ทำงานเมื่อ <html data-bg="..."> (ตั้งใน src/lib/theme.ts)
+   ไม่มี data-bg = ท้องฟ้าเปลี่ยนตามเวลาแบบเดิม
+   ใช้ :root:root ให้ชนะทั้ง data-sky และธีมคริสต์มาส (ไม่ว่าตอนนี้จะเช้า/เย็น/กลางคืน)
+   ========================================================= */
+:root:root[data-bg] { --page-ink: var(--ink); --page-soft: var(--ink-soft); }
+
+:root:root[data-bg=pink]  { --sky-bg: linear-gradient(180deg, #FFC6DA 0%, #FFDCE8 35%, #FFEFF5 75%, #FFF6F9 100%); --sky-base: #FFF6F9; }
+:root:root[data-bg=sky]   { --sky-bg: linear-gradient(180deg, #A9D8FF 0%, #CBE7FF 35%, #E8F4FF 75%, #F4FAFF 100%); --sky-base: #F4FAFF; }
+:root:root[data-bg=mint]  { --sky-bg: linear-gradient(180deg, #A8E8CD 0%, #C9F2DF 35%, #E6FAF0 75%, #F3FDF8 100%); --sky-base: #F3FDF8; }
+:root:root[data-bg=lav]   { --sky-bg: linear-gradient(180deg, #CDBDFF 0%, #DED3FF 35%, #F0EBFF 75%, #F8F5FF 100%); --sky-base: #F8F5FF; }
+:root:root[data-bg=peach] { --sky-bg: linear-gradient(180deg, #FFC9A8 0%, #FFDCC6 35%, #FFEDE2 75%, #FFF7F1 100%); --sky-base: #FFF7F1; }
+:root:root[data-bg=cream] { --sky-bg: linear-gradient(180deg, #F5E6C8 0%, #FAEFD9 35%, #FDF7EA 75%, #FFFCF4 100%); --sky-base: #FFFCF4; }
+:root:root[data-bg=night] {
+  --sky-bg: linear-gradient(180deg, #24224F 0%, #34306C 40%, #51468C 80%, #6A579F 100%);
+  --sky-base: #2B2858;
+  --page-ink: #FFFFFF;
+  --page-soft: #D4CCF5;
+}

@@ -4,7 +4,7 @@ import { Character, HEART_SVG } from '../../characters/Character';
 import { PROFILE } from '../../lib/store';
 import type { Who } from '../../lib/types';
 import type { Period } from '../../lib/sky';
-import { isXmas } from '../../lib/theme';
+import { useIsXmas, useMood } from '../../lib/theme';
 import { SceneDecor } from '../celebrate/Celebrate';
 import type { Special } from '../celebrate/days';
 
@@ -34,10 +34,11 @@ function XmasScene() {
 const HUG_MS = 3000;
 
 function Person({ who, name }: { who: Who; name: string }) {
+  const mood = useMood(who); // อารมณ์ที่ตั้งจากหลังบ้าน
   return (
     <div className="char-wrap" data-who={who}>
       <div className="char-body">
-        <Character who={who === 'A' ? 'ploy' : 'dream'} />
+        <Character who={who === 'A' ? 'ploy' : 'dream'} mood={mood} />
         <i className="blush" />
       </div>
       <span className="name-tag">{name}</span>
@@ -58,6 +59,7 @@ function HugHearts() {
 export const Scene = memo(function Scene({ sky, days, special }: { sky: Period; days: number; special?: Special | null }) {
   const [hug, setHug] = useState(0); // เวลาที่กดกอด (0 = ไม่ได้กอด)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const isXmas = useIsXmas();
   useEffect(() => () => clearTimeout(timer.current), []);
   const play = () => {
     if (hug) return;

@@ -9,6 +9,8 @@ export function notifyChange() {
 }
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const useDataVersion = () => useSyncExternalStore(subscribe, () => version);
+/** ฟังการเปลี่ยนแปลงข้อมูลนอก React (เช่น ธีมที่ตั้งจากหลังบ้าน) */
+export const onDataChange = subscribe;
 
 /** store เล็กๆ แบบ subscribe ได้ */
 export function createStore<T>(initial: T) {

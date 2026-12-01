@@ -123,6 +123,16 @@ export interface LetterDoc extends Base {
   openedAt?: number | null;
 }
 
+/** การตั้งค่าแอปที่หลังบ้าน (appdream /admin) เปลี่ยนได้ — มีรายการเดียว id = 'app-settings' */
+export type ThemeName = 'default' | 'xmas';
+export type BgName = 'auto' | 'pink' | 'sky' | 'mint' | 'lav' | 'peach' | 'cream' | 'night';
+export interface AppSettings extends Base {
+  theme?: ThemeName;
+  bg?: BgName; // auto = ท้องฟ้าเปลี่ยนตามเวลา (แบบเดิม)
+  mood?: { A?: string; B?: string }; // อารมณ์ของตัวละครที่ยืนหน้าแรก (ดู characters/moods.ts) ไม่มี = ปกติ
+  updatedBy?: string;
+}
+
 export interface Collections {
   memories: Memory;
   events: CalEvent;
@@ -132,6 +142,7 @@ export interface Collections {
   songs: SongPick;
   spotify: SpotifyAuth;
   letters: LetterDoc;
+  settings: AppSettings;
 }
 export type CollectionName = keyof Collections;
 

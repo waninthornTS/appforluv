@@ -173,7 +173,7 @@ function SongSearch({ who, onWho, inputRef, onPicked, onTyping }: {
     const id = slotId(who);
     const saved = await coll.save('songs', { id, kind: 'track', sid: t.sid, who, title: t.title, artist: t.artist, cover: t.cover });
     // เก็บกวาดเพลงเก่าของคนนี้ (ให้เหลือคนละ 1 เพลงจริงๆ)
-    for (const s of await db.all<SongPick>('songs')) if (s.who === who && s.id !== id) await coll.remove('songs', s.id);
+    for (const s of await db.all<SongPick>('songs')) if (s.who === who && s.id !== id) await coll.remove('songs', s.id, { log: false });
     setQ('');
     inputRef.current?.blur();
     onTyping(false);
