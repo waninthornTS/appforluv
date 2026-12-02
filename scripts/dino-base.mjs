@@ -3,7 +3,7 @@
 //   รัน  node scripts/dino-base.mjs            ทำทุกรูปที่วางไว้
 //        node scripts/dino-base.mjs diplo      เฉพาะชื่อที่มีคำนี้
 // ผลลัพธ์: src/assets/dino/<ชื่อ>.webp — กว้างเท่ารูปเดิม (ตัดขอบว่าง ลบพื้นเขียว) ทับไฟล์เดิม
-// ท่าที่ต้องสลับกับท่าปกติ (เช่น blink) ให้ตั้งชื่อ ...-blink.png แล้วสคริปต์จะใช้มาตราส่วนเดียวกับ <พันธุ์>-adult ถ้ามี
+// ท่าอื่น (blink happy eat sleep ...) ที่เจนพร้อม <พันธุ์>-adult ในรอบเดียวกัน จะใช้มาตราส่วนเดียวกับ <พันธุ์>-adult ตัวไดโนจะได้ขนาดเท่ากันทุกท่า
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -65,7 +65,7 @@ for (const f of raws) {
   const W0 = existsSync(orig) ? (await sharp(orig).metadata()).width : 560;
   const cut = await cutout(`${RAW}${f}`);
   const m = await sharp(cut).metadata();
-  const k = /-blink$/.test(name) && scaleOf[species] ? scaleOf[species] : W0 / m.width;
+  const k = !/-(adult|teen|baby)$/.test(name) && scaleOf[species] ? scaleOf[species] : W0 / m.width;
   if (/-adult$/.test(name)) scaleOf[species] = k;
   const out = await sharp(cut).resize(Math.round(m.width * k), Math.round(m.height * k)).webp({ quality: 88, alphaQuality: 95, effort: 6 }).toBuffer();
   writeFileSync(orig, out);
