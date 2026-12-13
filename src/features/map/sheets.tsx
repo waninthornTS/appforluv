@@ -83,15 +83,21 @@ function HotelEditor({ close }: { close: () => void }) {
 
 /** เพิ่ม / แก้จุดแวะของวัน */
 export function openStopEditor(dayId: string, stop?: Stop) {
-  openSheet({ title: stop ? 'แก้จุดแวะ' : 'เพิ่มจุดแวะ 📍', render: close => <StopEditor dayId={dayId} initial={stop} close={close} /> });
+  const remove = async (close: () => void) => {
+    if (!stop || !await confirmSheet({ message: 'ลบจุดนี้ออกจากแผน?', ok: 'ลบ' })) return;
+    await editPlan(p => { const d = p.days.find(x => x.id === dayId); if (d) d.stops = d.stops.filter(x => x.id !== stop.id); });
+    close();
+  };
+  openSheet({
+    title: stop ? 'แก้จุดแวะ' : 'เพิ่มจุดแวะ 📍',
+    headerRight: stop ? close => <button type="button" className="icon-btn danger" onClick={() => remove(close)} aria-label="ลบจุดนี้">🗑️</button> : undefined,
+    render: close => <StopEditor dayId={dayId} initial={stop} close={close} /> });
 }
 function StopEditor({ dayId, initial, close }: { dayId: string; initial?: Stop; close: () => void }) {
   const plan = usePlan();
   const [s, setS] = useState<Stop>(() => initial ? { ...initial } : { ...newStop('canton-tower') });
   const [custom, setCustom] = useState(!!initial && !initial.placeId);
   if (!plan) return null;
-  const day = plan.days.find(d => d.id === dayId);
-  const idx = day ? day.stops.findIndex(x => x.id === s.id) : -1;
   const save = async () => {
     if (custom && !s.custom?.trim()) { toast('ใส่ชื่อที่จะไปด้วยนะ'); return; }
     const rec: Stop = { ...s, placeId: custom ? undefined : s.placeId, custom: custom ? s.custom?.trim() : undefined };
@@ -101,15 +107,6 @@ function StopEditor({ dayId, initial, close }: { dayId: string; initial?: Stop; 
       const i = d.stops.findIndex(x => x.id === rec.id);
       if (i >= 0) d.stops[i] = rec; else d.stops.push(rec);
     });
-    close();
-  };
-  const move = async (dir: -1 | 1) => {
-    await editPlan(p => { const d = p.days.find(x => x.id === dayId); if (!d) return; const i = d.stops.findIndex(x => x.id === s.id); const j = i + dir; if (i < 0 || j < 0 || j >= d.stops.length) return; [d.stops[i], d.stops[j]] = [d.stops[j], d.stops[i]]; });
-    close();
-  };
-  const remove = async () => {
-    if (!await confirmSheet({ message: 'ลบจุดนี้ออกจากแผน?', ok: 'ลบ' })) return;
-    await editPlan(p => { const d = p.days.find(x => x.id === dayId); if (d) d.stops = d.stops.filter(x => x.id !== s.id); });
     close();
   };
   return (
@@ -129,11 +126,6 @@ function StopEditor({ dayId, initial, close }: { dayId: string; initial?: Stop; 
       </div>
       <Field label="โน้ต (เช่น ใช้เวลา ต้องจอง ร้านปิดวันไหน)"><textarea value={s.note || ''} onChange={e => setS({ ...s, note: e.target.value })} /></Field>
       <button className="btn btn-primary btn-block" type="submit">บันทึก</button>
-      {initial && <div className="btn-row" style={{ marginTop: 10 }}>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => move(-1)} disabled={idx <= 0}>⬆️ ขึ้น</button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => move(1)} disabled={!day || idx >= day.stops.length - 1}>⬇️ ลง</button>
-        <button type="button" className="btn btn-danger btn-sm" onClick={remove}>🗑️ ลบ</button>
-      </div>}
     </form>
   );
 }

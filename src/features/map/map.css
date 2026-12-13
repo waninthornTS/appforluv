@@ -72,3 +72,5 @@
 .day-tabs button.add { min-width: 44px; padding: 8px 0; font-size: 18px; font-weight: 700; color: var(--pink-d); }
 
 .top-seg button { font-size: 12.5px; padding-left: 4px; padding-right: 4px; line-height: 1.25; }
+
+.icon-btn.danger { background: #FFE5EA; color: #E0405F; margin-left: auto; margin-right: 8px; font-size: 17px; }

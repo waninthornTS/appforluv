@@ -6,11 +6,11 @@ import { usePhotoURL } from '../lib/photos';
 
 
 // ---------- bottom sheet ----------
-interface SheetEntry { id: number; title: string; render: (close: () => void) => ReactNode; onClose?: () => void; closing?: boolean }
+interface SheetEntry { id: number; title: string; headerRight?: (close: () => void) => ReactNode; render: (close: () => void) => ReactNode; onClose?: () => void; closing?: boolean }
 const sheets = createStore<SheetEntry[]>([]);
 let sheetId = 0;
 
-export function openSheet(opts: { title: string; render: (close: () => void) => ReactNode; onClose?: () => void }) {
+export function openSheet(opts: { title: string; headerRight?: (close: () => void) => ReactNode; render: (close: () => void) => ReactNode; onClose?: () => void }) {
   const id = ++sheetId;
   sheets.set([...sheets.get(), { id, ...opts }]);
   return () => closeSheet(id);
@@ -32,7 +32,7 @@ function Sheet({ entry }: { entry: SheetEntry }) {
       <div className="sheet-backdrop" onClick={close} />
       <div className="sheet" role="dialog" aria-modal="true" aria-label={entry.title}>
         <div className="sheet-handle" />
-        <div className="sheet-head"><h3>{entry.title}</h3><button className="icon-btn" onClick={close} aria-label="ปิด">✕</button></div>
+        <div className="sheet-head"><h3>{entry.title}</h3>{entry.headerRight?.(close)}<button className="icon-btn" onClick={close} aria-label="ปิด">✕</button></div>
         <div className="sheet-body">{entry.render(close)}</div>
       </div>
     </div>
