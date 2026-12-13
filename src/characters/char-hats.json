@@ -1,0 +1,130 @@
+{
+ "dream-hair-pigtails": {
+  "w": 287,
+  "h": 392,
+  "bw": 280,
+  "bh": 381,
+  "ox": 4,
+  "oy": 11
+ },
+ "dream-hat-santa": {
+  "w": 309,
+  "h": 410,
+  "bw": 280,
+  "bh": 381,
+  "ox": 0,
+  "oy": 29
+ },
+ "dream-outfit-dino": {
+  "w": 282,
+  "h": 404,
+  "bw": 280,
+  "bh": 381,
+  "ox": 2,
+  "oy": 23
+ },
+ "dream-outfit-dino_hair-pigtails": {
+  "w": 297,
+  "h": 394,
+  "bw": 280,
+  "bh": 381,
+  "ox": 9,
+  "oy": 13
+ },
+ "dream-outfit-dino_hat-santa": {
+  "w": 317,
+  "h": 411,
+  "bw": 280,
+  "bh": 381,
+  "ox": 0,
+  "oy": 30
+ },
+ "dream-outfit-santa": {
+  "w": 280,
+  "h": 381,
+  "bw": 280,
+  "bh": 381,
+  "ox": 0,
+  "oy": 0
+ },
+ "dream-outfit-santa_hair-pigtails": {
+  "w": 283,
+  "h": 392,
+  "bw": 280,
+  "bh": 381,
+  "ox": 2,
+  "oy": 11
+ },
+ "dream-outfit-santa_hat-santa": {
+  "w": 311,
+  "h": 409,
+  "bw": 280,
+  "bh": 381,
+  "ox": 0,
+  "oy": 28
+ },
+ "ploy-hair-pigtails": {
+  "w": 283,
+  "h": 400,
+  "bw": 275,
+  "bh": 385,
+  "ox": 4,
+  "oy": 15
+ },
+ "ploy-hat-santa": {
+  "w": 303,
+  "h": 415,
+  "bw": 275,
+  "bh": 385,
+  "ox": 0,
+  "oy": 30
+ },
+ "ploy-outfit-dino": {
+  "w": 275,
+  "h": 396,
+  "bw": 275,
+  "bh": 385,
+  "ox": 0,
+  "oy": 11
+ },
+ "ploy-outfit-dino_hair-pigtails": {
+  "w": 301,
+  "h": 391,
+  "bw": 275,
+  "bh": 385,
+  "ox": 13,
+  "oy": 6
+ },
+ "ploy-outfit-dino_hat-santa": {
+  "w": 301,
+  "h": 405,
+  "bw": 275,
+  "bh": 385,
+  "ox": 0,
+  "oy": 20
+ },
+ "ploy-outfit-santa": {
+  "w": 275,
+  "h": 385,
+  "bw": 275,
+  "bh": 385,
+  "ox": 0,
+  "oy": 0
+ },
+ "ploy-outfit-santa_hair-pigtails": {
+  "w": 310,
+  "h": 393,
+  "bw": 275,
+  "bh": 385,
+  "ox": 18,
+  "oy": 8
+ },
+ "ploy-outfit-santa_hat-santa": {
+  "w": 309,
+  "h": 414,
+  "bw": 275,
+  "bh": 385,
+  "ox": 0,
+  "oy": 29
+ }
+}

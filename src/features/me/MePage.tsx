@@ -1,7 +1,5 @@
 // หน้า "เรา": Ploy & Dream — วันเกิด อายุ และสิ่งที่ชอบ/ไม่ชอบ
 import { useState } from 'react';
-import { Character } from '../../characters/Character';
-import { diffDays, fmtDate, nextYearly, todayStr, ymd } from '../../lib/date';
 import { ABOUT_CATS, entries } from '../../lib/meta';
 import { coll, PROFILE, useCollection } from '../../lib/store';
 import type { AboutCat, AboutItem, Who } from '../../lib/types';
@@ -58,11 +56,6 @@ export default function MePage() {
   const [who, setWhoS] = useState<Who>(lastWho ?? me);
   const setWho = (w: Who) => { lastWho = w; setWhoS(w); };
 
-  const today = todayStr();
-  const name = who === 'A' ? PROFILE.nameA : PROFILE.nameB;
-  const birth = who === 'A' ? PROFILE.birthA : PROFILE.birthB;
-  const bdLeft = diffDays(today, nextYearly(birth, today));
-  const days = diffDays(PROFILE.startDate, today) + 1;
   const mine = (about || []).filter(a => a.who === who).sort((x, y) => x.createdAt - y.createdAt);
 
 
@@ -72,16 +65,6 @@ export default function MePage() {
 
       <Seg<Who> value={who} onChange={setWho} options={[['A', `👓 ${PROFILE.nameA}`], ['B', `🧸 ${PROFILE.nameB}`]]} />
 
-      <section className="card profile-card">
-        <div className="pc-char"><Character who={who === 'A' ? 'ploy' : 'dream'} /></div>
-        <div className="grow">
-          <h2>{name}</h2>
-          <div className="small muted">🎂 เกิด {fmtDate(birth, { long: true })}</div>
-          <div className="small muted">อายุ {ymd(birth, today).y} ปี</div>
-          <div className="small muted">💕 คบกันมาแล้ว {days.toLocaleString()} วัน</div>
-          <span className={`chip ${bdLeft <= 30 ? 'pink' : 'lav'}`} style={{ marginTop: 8 }}>{bdLeft === 0 ? 'วันนี้วันเกิด! 🎉' : `วันเกิดอีก ${bdLeft} วัน`}</span>
-        </div>
-      </section>
 
       <div className="section-title" style={{ marginTop: 22 }}><h2>ชอบ · ไม่ชอบ</h2><span className="small muted">แตะรายการเพื่อลบ</span></div>
       {about && entries(ABOUT_CATS).map(([k]) => <PrefCard key={k} who={who} cat={k} items={mine.filter(a => a.cat === k)} />)}

@@ -8,6 +8,7 @@ import { logout, useMe } from '../lib/auth';
 import { coll, useCollection } from '../lib/store';
 import { activeDino, pauseDino, resumeDino } from '../features/dino/logic';
 import { confirmSheet, toast } from './overlays';
+import { ProfileCard } from '../features/me/ProfileCard';
 
 const SpotifyIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" /><path d="M7 9.6c3.4-1 7.2-.7 10.2 1M7.6 12.7c2.8-.8 5.9-.5 8.4.9M8.2 15.6c2.2-.6 4.5-.4 6.5.7" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" /></svg>
@@ -58,6 +59,7 @@ function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
       <div className="drawer-backdrop" onClick={onClose} />
       <nav className="drawer-panel" aria-label="เมนู">
         <div className="drawer-head"><h3>ตั้งค่า</h3><button className="icon-btn" onClick={onClose} aria-label="ปิด">✕</button></div>
+        <MyProfile onDone={onClose} />
         <button className="set-row" onClick={refresh} disabled={busy}>
           <span className={`ico ${busy ? 'spin' : ''}`}><RefreshIcon /></span>
           <span className="txt"><b>รีเฟรช / อัปเดตแอป</b><small>ดึงข้อมูลล่าสุด และอัปเดตเป็นเวอร์ชันใหม่</small></span>
@@ -68,6 +70,13 @@ function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
       </nav>
     </div>
   );
+}
+
+/** โปรไฟล์ของคนที่ล็อกอินอยู่ (บนสุดของเมนู) แตะแล้วไปหน้าชอบ/ไม่ชอบ */
+function MyProfile({ onDone }: { onDone: () => void }) {
+  const me = useMe();
+  if (!me) return null;
+  return <ProfileCard who={me} onClick={() => { onDone(); location.hash = '#me'; }} />;
 }
 
 /** ออกจากระบบ: เครื่องนี้ลืมว่าเป็นใคร แล้วกลับไปหน้าเลือก (ข้อมูลทั้งหมดยังอยู่ครบ) */

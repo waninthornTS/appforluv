@@ -1,0 +1,166 @@
+// แผนที่/แผนเที่ยว: การ์ดสถานที่, โชว์คนขับ, เพิ่ม-แก้จุดแวะ, แก้ที่พัก
+import { useState } from 'react';
+import { Field, Seg } from '../../ui/controls';
+import { confirmSheet, openSheet, toast } from '../../ui/overlays';
+import { addDay, editPlan, newStop, resolvePlace, TRANSPORT, usePlan, type Hotel, type Stop, type Transport } from './plan';
+import { amapLink, CAT, CITIES_INFO, googleLink, PLACES, type CityId, type Place } from './places';
+
+/** ปุ่มนำทาง Amap / Google Maps */
+export function NavLinks({ p }: { p: Place }) {
+  const zh = p.zh || p.th;
+  return (
+    <div className="btn-row">
+      <a className="btn btn-primary btn-sm" href={amapLink(zh, p.city === 'sz' ? '深圳' : '广州')} target="_blank" rel="noreferrer">🧭 นำทาง (Amap)</a>
+      <a className="btn btn-ghost btn-sm" href={googleLink(p.zh ? `${p.en} ${p.zh}` : p.en)} target="_blank" rel="noreferrer">Google Maps</a>
+    </div>
+  );
+}
+
+/** ชื่อสถานที่ตัวใหญ่ๆ ให้คนขับ DiDi / ตำรวจ / คนแถวนั้นอ่าน */
+export function openDriverCard(p: Place) {
+  openSheet({
+    title: 'โชว์คนขับ 🚕',
+    render: () => (
+      <div className="driver-card">
+        {p.zh ? <>
+          <div className="dz">{p.zh}</div>
+          {p.py && <div className="dp">{p.py}</div>}
+          <div className="dq">请带我去这里 🙏</div>
+          <div className="dt">ช่วยพาไปที่นี่ค่ะ</div>
+        </> : <p className="muted center">ยังไม่ได้ใส่ชื่อภาษาจีนของ {p.th}<br />กด “แก้ไขที่พัก” เพื่อใส่ชื่อ/ที่อยู่ก่อน</p>}
+        <div className="small muted center">{p.th} · {p.en}</div>
+      </div>
+    ),
+  });
+}
+
+/** เพิ่มสถานที่นี้เข้าแผน (เลือกวัน) */
+export function openAddToPlan(p: Place) {
+  openSheet({ title: `เพิ่ม “${p.th.replace(/\s*\(.*\)/, '')}” ลงแผน`, render: close => <AddToPlan p={p} close={close} /> });
+}
+function AddToPlan({ p, close }: { p: Place; close: () => void }) {
+  const plan = usePlan();
+  if (!plan) return null;
+  const add = async (dayId: string) => {
+    await editPlan(d => { d.days.find(x => x.id === dayId)?.stops.push(newStop(p.id)); });
+    close(); toast('เพิ่มลงแผนแล้ว ✨');
+  };
+  return (
+    <div className="stack">
+      {plan.days.map(d => <button key={d.id} className="btn btn-ghost btn-block" onClick={() => add(d.id)}>📅 {d.title}{d.date ? ` · ${d.date}` : ''} <span className="muted small">({d.stops.length} จุด)</span></button>)}
+      <button className="btn btn-block" onClick={async () => { await addDay(); toast('เพิ่มวันใหม่แล้ว เลือกวันได้เลย'); }}>＋ เพิ่มวันใหม่</button>
+    </div>
+  );
+}
+
+/** แก้ไขที่พัก (ชื่อจีน ที่อยู่ พิกัด) */
+export function openHotelEditor() {
+  openSheet({ title: 'ที่พักของเรา 🏨', render: close => <HotelEditor close={close} /> });
+}
+function HotelEditor({ close }: { close: () => void }) {
+  const plan = usePlan();
+  const [h, setH] = useState<Hotel | undefined>();
+  const [coord, setCoord] = useState<string | undefined>();
+  if (!plan) return null;
+  const cur = h ?? plan.hotel ?? {};
+  const coordText = coord ?? (cur.lat != null ? `${cur.lat}, ${cur.lng}` : '');
+  const save = async () => {
+    const m = coordText.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);
+    const next: Hotel = { ...cur, lat: m ? +m[1] : undefined, lng: m ? +m[2] : undefined };
+    await editPlan(p => { p.hotel = next; });
+    close(); toast('บันทึกที่พักแล้ว');
+  };
+  return (
+    <form onSubmit={e => { e.preventDefault(); save(); }}>
+      <Field label="ชื่อภาษาจีน (โชว์คนขับ)"><input value={cur.zh || ''} onChange={e => setH({ ...cur, zh: e.target.value })} placeholder="เช่น 亿程… (ก๊อปจากใบจอง/ Agoda)" /></Field>
+      <Field label="ที่อยู่ภาษาจีน / ย่าน"><input value={cur.address || ''} onChange={e => setH({ ...cur, address: e.target.value })} placeholder="เลขที่ ถนน เขต" /></Field>
+      <Field label="พิกัด (วางจาก Google Maps ได้ เช่น 23.12, 113.27)"><input value={coordText} onChange={e => setCoord(e.target.value)} inputMode="decimal" placeholder="lat, lng" /></Field>
+      <p className="small muted">ใส่พิกัดแล้วหมุดโรงแรมจะขึ้นบนแผนที่ ส่วนชื่อ/ที่อยู่ภาษาจีนใช้โชว์คนขับ DiDi</p>
+      <button className="btn btn-primary btn-block" type="submit">บันทึก</button>
+    </form>
+  );
+}
+
+/** เพิ่ม / แก้จุดแวะของวัน */
+export function openStopEditor(dayId: string, stop?: Stop) {
+  openSheet({ title: stop ? 'แก้จุดแวะ' : 'เพิ่มจุดแวะ 📍', render: close => <StopEditor dayId={dayId} initial={stop} close={close} /> });
+}
+function StopEditor({ dayId, initial, close }: { dayId: string; initial?: Stop; close: () => void }) {
+  const plan = usePlan();
+  const [s, setS] = useState<Stop>(() => initial ? { ...initial } : { ...newStop('canton-tower') });
+  const [custom, setCustom] = useState(!!initial && !initial.placeId);
+  if (!plan) return null;
+  const day = plan.days.find(d => d.id === dayId);
+  const idx = day ? day.stops.findIndex(x => x.id === s.id) : -1;
+  const save = async () => {
+    if (custom && !s.custom?.trim()) { toast('ใส่ชื่อที่จะไปด้วยนะ'); return; }
+    const rec: Stop = { ...s, placeId: custom ? undefined : s.placeId, custom: custom ? s.custom?.trim() : undefined };
+    await editPlan(p => {
+      const d = p.days.find(x => x.id === dayId);
+      if (!d) return;
+      const i = d.stops.findIndex(x => x.id === rec.id);
+      if (i >= 0) d.stops[i] = rec; else d.stops.push(rec);
+    });
+    close();
+  };
+  const move = async (dir: -1 | 1) => {
+    await editPlan(p => { const d = p.days.find(x => x.id === dayId); if (!d) return; const i = d.stops.findIndex(x => x.id === s.id); const j = i + dir; if (i < 0 || j < 0 || j >= d.stops.length) return; [d.stops[i], d.stops[j]] = [d.stops[j], d.stops[i]]; });
+    close();
+  };
+  const remove = async () => {
+    if (!await confirmSheet({ message: 'ลบจุดนี้ออกจากแผน?', ok: 'ลบ' })) return;
+    await editPlan(p => { const d = p.days.find(x => x.id === dayId); if (d) d.stops = d.stops.filter(x => x.id !== s.id); });
+    close();
+  };
+  return (
+    <form onSubmit={e => { e.preventDefault(); save(); }}>
+      <Seg<'place' | 'custom'> value={custom ? 'custom' : 'place'} onChange={v => setCustom(v === 'custom')} options={[['place', '📍 เลือกจากรายการ'], ['custom', '✏️ พิมพ์เอง']]} />
+      <div style={{ height: 12 }} />
+      {custom
+        ? <Field label="ชื่อที่จะไป"><input value={s.custom || ''} onChange={e => setS({ ...s, custom: e.target.value })} placeholder="เช่น ร้านชานมที่เจอ / ตลาดเสื้อผ้า" autoFocus /></Field>
+        : <Field label="สถานที่"><select value={s.placeId} onChange={e => setS({ ...s, placeId: e.target.value })}>
+          {(Object.keys(CITIES_INFO) as CityId[]).map(c => <optgroup key={c} label={`${CITIES_INFO[c].emoji} ${CITIES_INFO[c].name}`}>{PLACES.filter(p => p.city === c).map(p => <option key={p.id} value={p.id}>{p.emoji} {p.th}</option>)}</optgroup>)}
+        </select></Field>}
+      <Field label="เวลา (ไม่ใส่ก็ได้)"><input type="time" value={s.time || ''} onChange={e => setS({ ...s, time: e.target.value })} /></Field>
+      <div className="field"><span>ไปที่นี่ยังไง</span>
+        <div className="via-pick">{(Object.keys(TRANSPORT) as Transport[]).map(t => (
+          <button type="button" key={t} className={s.via === t ? 'on' : ''} onClick={() => setS({ ...s, via: s.via === t ? undefined : t })}>{TRANSPORT[t].emoji} {TRANSPORT[t].label}</button>
+        ))}</div>
+      </div>
+      <Field label="โน้ต (เช่น ใช้เวลา ต้องจอง ร้านปิดวันไหน)"><textarea value={s.note || ''} onChange={e => setS({ ...s, note: e.target.value })} /></Field>
+      <button className="btn btn-primary btn-block" type="submit">บันทึก</button>
+      {initial && <div className="btn-row" style={{ marginTop: 10 }}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => move(-1)} disabled={idx <= 0}>⬆️ ขึ้น</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => move(1)} disabled={!day || idx >= day.stops.length - 1}>⬇️ ลง</button>
+        <button type="button" className="btn btn-danger btn-sm" onClick={remove}>🗑️ ลบ</button>
+      </div>}
+    </form>
+  );
+}
+
+/** การ์ดแก้ไขวัน (ชื่อ/วันที่/ลบ) */
+export function openDayEditor(dayId: string) {
+  openSheet({ title: 'แก้ไขวัน', render: close => <DayEditor dayId={dayId} close={close} /> });
+}
+function DayEditor({ dayId, close }: { dayId: string; close: () => void }) {
+  const plan = usePlan();
+  const day = plan?.days.find(d => d.id === dayId);
+  const [title, setTitle] = useState<string>();
+  const [date, setDate] = useState<string>();
+  if (!plan || !day) return null;
+  const save = async () => { await editPlan(p => { const d = p.days.find(x => x.id === dayId); if (d) { d.title = (title ?? day.title).trim() || day.title; d.date = (date ?? day.date) || undefined; } }); close(); };
+  const remove = async () => {
+    if (!await confirmSheet({ message: `ลบ “${day.title}” ทั้งวัน (${day.stops.length} จุด)?`, ok: 'ลบวันนี้' })) return;
+    await editPlan(p => { p.days = p.days.filter(x => x.id !== dayId); }); close();
+  };
+  return (
+    <form onSubmit={e => { e.preventDefault(); save(); }}>
+      <Field label="ชื่อวัน"><input value={title ?? day.title} onChange={e => setTitle(e.target.value)} placeholder="เช่น วันที่ 2 · เมืองเก่า" /></Field>
+      <Field label="วันที่ (ไม่ใส่ก็ได้)"><input type="date" value={date ?? day.date ?? ''} onChange={e => setDate(e.target.value)} /></Field>
+      <button className="btn btn-primary btn-block" type="submit">บันทึก</button>
+      <button type="button" className="btn btn-danger btn-block" style={{ marginTop: 10 }} onClick={remove}>🗑️ ลบวันนี้</button>
+    </form>
+  );
+}
+
+export { resolvePlace, CAT };

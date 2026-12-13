@@ -16,6 +16,7 @@ const pages: Record<Route, LazyExoticComponent<ComponentType>> = {
   diary: lazy(() => import('./features/diary/DiaryPage')),
   calendar: lazy(() => import('./features/calendar/CalendarPage')),
   travel: lazy(() => import('./features/travel/TravelPage')),
+  map: lazy(() => import('./features/map/MapPage')),
   me: lazy(() => import('./features/me/MePage')),
   dino: lazy(() => import('./features/dino/DinoPage')), // เปิดจากไอคอนไดโนมุมขวาบนของหน้าแรก
 };
@@ -50,7 +51,7 @@ export default function App() {
   useEffect(() => {
     const t = setTimeout(() => {
       import('./features/diary/DiaryPage'); import('./features/calendar/CalendarPage');
-      import('./features/travel/TravelPage'); import('./features/me/MePage'); import('./features/dino/DinoPage');
+      import('./features/travel/TravelPage'); import('./features/me/MePage'); import('./features/map/MapPage'); import('./features/dino/DinoPage');
     }, 1500);
     return () => clearTimeout(t);
   }, []);

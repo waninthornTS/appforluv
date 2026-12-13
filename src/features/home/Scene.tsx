@@ -1,6 +1,8 @@
 // ฉากหน้าแรก: Ploy & Dream ยืนบนเนินหญ้า ท้องฟ้าเปลี่ยนตามเวลา กดปุ่มหัวใจด้านขวาแล้วสองคนกอดกัน
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Character, HEART_SVG } from '../../characters/Character';
+import { useWorn, wearImage } from '../../characters/hats';
+import { HangerIcon, openCharWardrobe } from './CharWardrobe';
 import { PROFILE } from '../../lib/store';
 import type { Who } from '../../lib/types';
 import type { Period } from '../../lib/sky';
@@ -35,10 +37,13 @@ const HUG_MS = 3000;
 
 function Person({ who, name }: { who: Who; name: string }) {
   const mood = useMood(who); // อารมณ์ที่ตั้งจากหลังบ้าน
+  const key = who === 'A' ? 'ploy' : 'dream';
+  const hat = wearImage(key, useWorn(key)); // แต่งตัวอยู่ → ใช้รูปแต่งตัวแทน (ตัวเท่าเดิม ยืนที่เดิม)
   return (
     <div className="char-wrap" data-who={who}>
       <div className="char-body">
-        <Character who={who === 'A' ? 'ploy' : 'dream'} mood={mood} />
+        {hat ? <img className="char char-img" src={hat.src} style={hat.style} alt={key} draggable={false} decoding="async" />
+          : <Character who={key} mood={mood} />}
         <i className="blush" />
       </div>
       <span className="name-tag">{name}</span>
@@ -87,22 +92,13 @@ export const Scene = memo(function Scene({ sky, days, special }: { sky: Period; 
       <div className={`couple ${hug ? 'do-hug' : ''}`} key={hug}>
         <Person who="A" name={PROFILE.nameA} />
         <div className="center-heart">
-          <span dangerouslySetInnerHTML={{ __html: HEART_SVG }} />
+          <button className="heart-hug" onClick={play} aria-label="กอด" dangerouslySetInnerHTML={{ __html: HEART_SVG }} />
           <div className="dday">D+{days.toLocaleString()}</div>
         </div>
         <Person who="B" name={PROFILE.nameB} />
         {hug > 0 && <HugHearts />}
       </div>
-      <div className="act-btns">
-        <button className={hug ? 'on' : ''} onClick={play} aria-label="กอด">
-          {/* วาดหัวใจเอง (อิโมจิแต่ละเครื่องวางไม่ตรงกลาง) */}
-          <svg className="act-heart" viewBox="0 .6 24 24" aria-hidden="true">
-            <defs><linearGradient id="actHeart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF9CC2" /><stop offset="1" stopColor="#F2548A" /></linearGradient></defs>
-            <path d="M12 21.2C11.6 21 3 15.6 3 9.1 3 6.2 5.2 4 7.9 4c1.7 0 3.2.9 4.1 2.3C12.9 4.9 14.4 4 16.1 4 18.8 4 21 6.2 21 9.1c0 6.5-8.6 11.9-9 12.1Z" fill="url(#actHeart)" />
-            <ellipse cx="8.2" cy="8.4" rx="2.2" ry="1.3" fill="#fff" opacity=".75" transform="rotate(-30 8.2 8.4)" />
-          </svg>
-        </button>
-      </div>
+      <button className={`scene-dress ${hug ? 'hide' : ''}`} onClick={() => openCharWardrobe()} aria-label="แต่งตัว"><HangerIcon /></button>
     </section>
   );
 });

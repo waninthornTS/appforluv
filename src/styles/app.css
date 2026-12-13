@@ -967,7 +967,7 @@ html[data-sky=night] .card.passport { box-shadow: 0 5px 0 #4A3EA8, 0 12px 26px r
 
 
 /* ---------- ฉากหน้าแรก: ปุ่มหัวใจตรงกลางล่าง (ระหว่างป้ายชื่อ) กดแล้วสองคนกอดกัน (ขยับแค่ตัว ป้ายชื่ออยู่ที่เดิม) ---------- */
-.act-btns { position: absolute; left: 50%; bottom: 23.5px; z-index: 4; transform: translateX(-50%); display: flex; gap: 10px; }
+.act-btns { position: absolute; left: 50%; bottom: 169px; z-index: 4; transform: translateX(-50%); display: flex; gap: 10px; }
 .act-btns button { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; padding: 0;
   background: rgba(255, 252, 243, .88); border: 2px solid #fff; box-shadow: 0 3px 0 rgba(160, 120, 140, .35), 0 6px 12px rgba(40, 20, 60, .18);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: transform .2s; }
@@ -1022,3 +1022,28 @@ html[data-sky=night] .card.passport { box-shadow: 0 5px 0 #4A3EA8, 0 12px 26px r
 /* ออกจากระบบ (เมนูตั้งค่า) */
 .drawer-panel .set-row.logout { margin-top: auto; }
 .set-row.logout .ico { background: #FFE6E6; color: #E0525E; }
+
+/* ปุ่มแต่งตัวมุมขวาล่างของฉากหน้าแรก + ตัวอย่างในตู้ */
+.scene-dress { position: absolute; left: 50%; bottom: 23.5px; transition: opacity .25s, transform .25s; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; padding: 0;
+  color: #E2557F; background: rgba(255, 255, 255, .92); border: 2.5px solid #fff; box-shadow: 0 3px 0 #F2B8CB, 0 6px 12px rgba(80, 40, 60, .18); }
+.scene-dress svg { width: 24px; height: 24px; display: block; }
+.scene-dress:active { transform: translateX(-50%) scale(.9); }
+.ward-stage.cw-stage { display: flex; align-items: flex-end; justify-content: center; gap: 8px; height: 200px; padding-top: 24px; overflow: visible; }
+.cw-person { width: 110px; height: 150px; display: flex; flex-direction: column; justify-content: flex-end; }
+.cw-person .char-img { animation: none; height: 150px; width: 110px; }
+
+/* กดกอด → ซ่อนปุ่มแต่งตัวจนอนิเมชันจบ */
+.scene-dress.hide { opacity: 0; pointer-events: none; transform: translateX(-50%) scale(.6); }
+/* กดกอด → ซ่อนปุ่มหัวใจด้วยจนอนิเมชันจบ (D+ ตรงกลางซ่อนอยู่แล้วด้วย .do-hug .center-heart) */
+.act-btns button { transition: opacity .25s, transform .25s; }
+.act-btns button.on { opacity: 0; pointer-events: none; transform: scale(.6); }
+
+/* หัวใจชมพูตรงกลางกดเพื่อกอดได้ */
+.heart-hug { display: block; margin: 0 auto; padding: 0; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.heart-hug:active svg { transform: scale(.88); }
+
+/* การ์ดโปรไฟล์ในเมนูตั้งค่า (แคบกว่าหน้าปกติ) */
+.drawer-panel .profile-card { width: 100%; margin: 0 0 4px; padding: 12px; gap: 8px; text-align: left; color: var(--ink); }
+.drawer-panel .profile-card .pc-char .char, .drawer-panel .profile-card .char-img { width: 78px; height: 106px; }
+.drawer-panel .profile-card h2 { font-size: 20px; margin: 0 0 2px; }
+.drawer-panel .profile-card .small { font-size: 11.5px; }

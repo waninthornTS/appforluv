@@ -1,12 +1,12 @@
 import type { CSSProperties, ReactElement } from 'react';
 
-export const TABS = ['home', 'diary', 'calendar', 'travel', 'me'] as const;
+export const TABS = ['home', 'diary', 'calendar', 'travel', 'map', 'me'] as const;
 export type Tab = (typeof TABS)[number];
 
 // สีไอคอนแต่ละแท็บ (แบบแอปใน NookPhone)
 const COLORS: Record<Tab, [string, string]> = {
   home: ['#FF9DB8', '#E2738F'], diary: ['#FFC857', '#DDA22A'], calendar: ['#7CC4F0', '#4E9CCB'],
-  travel: ['#7DD58A', '#4FAA5C'], me: ['#B79CFF', '#8D6FE0'],
+  travel: ['#7DD58A', '#4FAA5C'], map: ['#FF9F6B', '#E27A3F'], me: ['#B79CFF', '#8D6FE0'],
 };
 
 const ITEMS: { tab: Tab; label: string; icon: ReactElement }[] = [
@@ -14,9 +14,10 @@ const ITEMS: { tab: Tab; label: string; icon: ReactElement }[] = [
   { tab: 'diary', label: 'ไดอารี่', icon: <><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z" /><path d="M12 9.4c.9-1.3 3-1 3 .6 0 1.5-3 3.2-3 3.2S9 11.5 9 10c0-1.6 2.1-1.9 3-.6z" /></> },
   { tab: 'calendar', label: 'ปฏิทิน', icon: <><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></> },
   { tab: 'travel', label: 'เที่ยว', icon: <><rect x="3.5" y="7" width="17" height="13" rx="3" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17" /></> },
-  { tab: 'me', label: 'เรา', icon: <path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" /> },
+  { tab: 'map', label: 'แผนเที่ยว', icon: <><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20z" /><path d="M9 4v13.5M15 6.5V20" /></> },
 ];
 
+// หน้า 'me' (ชอบ/ไม่ชอบ) ไม่อยู่บนแถบล่างแล้ว — เปิดจากการ์ดโปรไฟล์บนสุดของเมนูตั้งค่า
 export function TabBar({ active }: { active: string }) {
   return (
     <nav className="tabbar" aria-label="เมนูหลัก">
