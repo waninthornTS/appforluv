@@ -1,9 +1,13 @@
 // แต่งตัว Ploy / Dream ที่หน้าแรก — 2 ช่องที่ใส่คู่กันได้: ชุด (body) + หัว (head = หมวก/ทรงผม)
 // รูปตัวละครแต่งตัวเจนจาก Gemini (scripts/char-hat.mjs) เก็บที่ src/assets/characters/hats/<ploy|dream>-<ชื่อรูป>.webp
 //   ชื่อรูป: <ชุด> | <หัว> | <ชุด>_<หัว>  เช่น outfit-santa, hat-santa, outfit-santa_hat-santa
-//   พร้อม char-hats.json (ตำแหน่ง/ขนาดเทียบกับรูปเดิม) — ใส่แล้วบันทึกในเครื่องนี้ (localStorage)
+//   พร้อม char-hats.json (ตำแหน่ง/ขนาดเทียบกับรูปเดิม)
+//   ที่ใส่อยู่เก็บเป็นรายการเดียว (settings / char-wear) ซิงก์ให้ทั้งสองเครื่องเห็นตรงกัน + สำเนาใน localStorage ไว้เปิดแอปแล้วเห็นทันที/ใช้ตอนออฟไลน์
 import { useEffect, useState, type CSSProperties } from 'react';
-import { createStore, useStore } from '../lib/signal';
+import { createStore, onDataChange, useStore } from '../lib/signal';
+import { coll } from '../lib/store';
+import { pull } from '../lib/sync';
+import type { Base } from '../lib/types';
 import META_JSON from './char-hats.json';
 import type { CharKey } from './svg';
 
@@ -26,8 +30,11 @@ interface Meta { w: number; h: number; bw: number; bh: number; ox: number; oy: n
 const META = META_JSON as Record<string, Meta>;
 
 export interface Worn { body?: string; head?: string }
+type Wear = Partial<Record<CharKey, Worn>>;
+interface WearDoc extends Base { wear: Wear }
 const KEY = 'charWear';
-function read(): Partial<Record<CharKey, Worn>> {
+const WEAR_ID = 'char-wear';
+function read(): Wear {
   try {
     const cur = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (cur) return cur;
@@ -35,16 +42,51 @@ function read(): Partial<Record<CharKey, Worn>> {
     return Object.fromEntries(Object.entries(old).map(([k, v]) => [k, { head: v as string }]));
   } catch { return {}; }
 }
-const store = createStore<Partial<Record<CharKey, Worn>>>(read());
+const store = createStore<Wear>(read());
 const EMPTY: Worn = {};
 export const useWorn = (who: CharKey): Worn => useStore(store)[who] || EMPTY;
+
+const same = (x: Wear, y: Wear) => JSON.stringify(x) === JSON.stringify(y);
+function apply(w: Wear) {
+  if (same(w, store.get())) return;
+  try { localStorage.setItem(KEY, JSON.stringify(w)); } catch { /* ไม่เป็นไร */ }
+  store.set(w);
+}
+const loadDoc = async () => (await coll.get('settings', WEAR_ID)) as unknown as WearDoc | undefined;
+async function saveDoc(wear: Wear) {
+  await coll.save('settings', { id: WEAR_ID, createdAt: 0, updatedAt: 0, wear } as never, { log: false });
+}
+
+/** อ่านจากฐานข้อมูล (ซิงก์จากอีกเครื่อง) มาใช้ — ถ้ายังไม่เคยมีในฐานข้อมูลแต่เครื่องนี้ใส่ไว้แล้ว ส่งของเครื่องนี้ขึ้นไปเป็นค่าเริ่มต้น */
+async function fromDb() {
+  try {
+    const rec = await loadDoc();
+    if (rec?.wear) apply(rec.wear);
+    else if (Object.keys(store.get()).length) await saveDoc(store.get());
+  } catch { /* ไม่เป็นไร ใช้ของในเครื่องต่อ */ }
+}
+onDataChange(() => { fromDb(); });
+fromDb();
+
+let saving: Promise<unknown> = Promise.resolve();
 export function setWorn(who: CharKey, slot: Slot, id?: string) {
-  const all = { ...store.get() };
-  const w = { ...(all[who] || {}) };
-  if (id) w[slot] = id; else delete w[slot];
-  all[who] = w;
-  try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* ไม่เป็นไร */ }
-  store.set(all);
+  const edit = (all: Wear): Wear => {
+    const next = { ...all }, w = { ...(next[who] || {}) };
+    if (id) w[slot] = id; else delete w[slot];
+    next[who] = w;
+    return next;
+  };
+  apply(edit(store.get())); // ให้เห็นทันที
+  // บันทึกขึ้นฐานข้อมูล: ดึงของล่าสุดก่อน แล้วใส่เฉพาะที่เปลี่ยนลงไป — กันทับสิ่งที่อีกเครื่องเพิ่งเปลี่ยน (เช่น เราเปลี่ยนของ Ploy พร้อมกับที่อีกคนเปลี่ยนของ Dream)
+  saving = saving.then(async () => {
+    try {
+      await Promise.race([pull().catch(() => undefined), new Promise(r => setTimeout(r, 3000))]);
+      const latest = (await loadDoc())?.wear ?? store.get();
+      const merged = edit(latest);
+      await saveDoc(merged);
+      apply(merged);
+    } catch { /* ออฟไลน์ ฯลฯ — ค่าในเครื่องยังอยู่ */ }
+  });
 }
 
 /** ชื่อรูปที่ตรงกับที่ใส่อยู่ — ชุด+หัว ถ้าไม่มีรูปคู่นั้น ใช้ชุดอย่างเดียว หรือหัวอย่างเดียวแทน */
