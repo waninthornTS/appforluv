@@ -74,3 +74,10 @@
 .top-seg button { font-size: 12.5px; padding-left: 4px; padding-right: 4px; line-height: 1.25; }
 
 .icon-btn.danger { background: #FFE5EA; color: #E0405F; margin-left: auto; margin-right: 8px; font-size: 17px; }
+
+.sort-list { display: flex; flex-direction: column; gap: 8px; }
+.sort-row { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--line, #EEE3D5); border-radius: 16px; padding: 6px 6px 6px 12px; transition: transform .12s, box-shadow .12s; }
+.sort-row.drag { border-color: var(--pink-d); box-shadow: 0 8px 18px rgba(242, 84, 138, .25); transform: scale(1.02); position: relative; z-index: 2; }
+.sort-row .no { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--pink-l); color: var(--pink-d); display: grid; place-items: center; font-size: 12px; }
+.sort-row .nm { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sort-row .grip { flex: none; width: 44px; height: 40px; border-radius: 12px; background: var(--pink-l); color: var(--pink-d); font-size: 20px; touch-action: none; cursor: grab; }

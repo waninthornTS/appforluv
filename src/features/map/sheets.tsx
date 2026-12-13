@@ -1,5 +1,5 @@
 // แผนที่/แผนเที่ยว: การ์ดสถานที่, โชว์คนขับ, เพิ่ม-แก้จุดแวะ, แก้ที่พัก
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Field, Seg } from '../../ui/controls';
 import { confirmSheet, openSheet, toast } from '../../ui/overlays';
 import { addDay, editPlan, newStop, resolvePlace, TRANSPORT, usePlan, type Hotel, type Stop, type Transport } from './plan';
@@ -139,7 +139,33 @@ function DayEditor({ dayId, close }: { dayId: string; close: () => void }) {
   const day = plan?.days.find(d => d.id === dayId);
   const [title, setTitle] = useState<string>();
   const [date, setDate] = useState<string>();
+  const [order, setOrder] = useState<string[]>();
+  const [dragging, setDragging] = useState<string>();
+  const list = useRef<HTMLDivElement>(null);
   if (!plan || !day) return null;
+  const ids = order ?? day.stops.map(x => x.id);
+  const byId = new Map(day.stops.map(x => [x.id, x]));
+  const label = (id: string) => { const st = byId.get(id); const p = resolvePlace(st?.placeId, plan.hotel); return { emoji: p?.emoji || '📍', name: p?.th || st?.custom || 'จุดแวะ' }; };
+  // ลากที่ไอคอน ☰ เพื่อสลับลำดับ — ปล่อยแล้วบันทึกทันที
+  const startDrag = (id: string) => (e: React.PointerEvent) => {
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    setDragging(id); setOrder(ids);
+  };
+  const moveDrag = (id: string) => (e: React.PointerEvent) => {
+    if (dragging !== id || !list.current) return;
+    const rows = [...list.current.querySelectorAll<HTMLElement>('[data-sid]')];
+    let to = rows.findIndex(r => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+    if (to < 0) to = rows.length - 1;
+    const cur = order ?? ids, from = cur.indexOf(id);
+    if (to !== from) { const n = cur.filter(x => x !== id); n.splice(to, 0, id); setOrder(n); }
+  };
+  const endDrag = async () => {
+    if (!dragging) return;
+    setDragging(undefined);
+    const final = order ?? ids;
+    await editPlan(p => { const d = p.days.find(x => x.id === dayId); if (d) { const m = new Map(d.stops.map(x => [x.id, x])); d.stops = final.map(i => m.get(i)!).filter(Boolean); } });
+  };
   const save = async () => { await editPlan(p => { const d = p.days.find(x => x.id === dayId); if (d) { d.title = (title ?? day.title).trim() || day.title; d.date = (date ?? day.date) || undefined; } }); close(); };
   const remove = async () => {
     if (!await confirmSheet({ message: `ลบ “${day.title}” ทั้งวัน (${day.stops.length} จุด)?`, ok: 'ลบวันนี้' })) return;
@@ -149,6 +175,18 @@ function DayEditor({ dayId, close }: { dayId: string; close: () => void }) {
     <form onSubmit={e => { e.preventDefault(); save(); }}>
       <Field label="ชื่อวัน"><input value={title ?? day.title} onChange={e => setTitle(e.target.value)} placeholder="เช่น วันที่ 2 · เมืองเก่า" /></Field>
       <Field label="วันที่ (ไม่ใส่ก็ได้)"><input type="date" value={date ?? day.date ?? ''} onChange={e => setDate(e.target.value)} /></Field>
+      {ids.length > 1 && (
+        <div className="field"><span>ลำดับจุดแวะ · ลากที่ ☰ เพื่อสลับขึ้นลง</span>
+          <div className="sort-list" ref={list}>
+            {ids.map((id, i) => { const l = label(id); return (
+              <div key={id} data-sid={id} className={`sort-row ${dragging === id ? 'drag' : ''}`}>
+                <b className="no">{i + 1}</b><span className="nm">{l.emoji} {l.name}</span>
+                <button type="button" className="grip" aria-label="ลากเพื่อสลับ" onPointerDown={startDrag(id)} onPointerMove={moveDrag(id)} onPointerUp={endDrag} onPointerCancel={endDrag}>☰</button>
+              </div>
+            ); })}
+          </div>
+        </div>
+      )}
       <button className="btn btn-primary btn-block" type="submit">บันทึก</button>
       <button type="button" className="btn btn-danger btn-block" style={{ marginTop: 10 }} onClick={remove}>🗑️ ลบวันนี้</button>
     </form>
