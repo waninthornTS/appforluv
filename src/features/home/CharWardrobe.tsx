@@ -1,7 +1,7 @@
 // ตู้เสื้อผ้า Ploy / Dream (ปุ่มไม้แขวนเสื้อมุมขวาล่างของฉากหน้าแรก) — เลือกคน แล้วเลือกชุด + หัว (หมวก/ทรงผม) ใส่คู่กันได้ ขึ้นในฉากทันที
 import { useState } from 'react';
 import { Character } from '../../characters/Character';
-import { CHAR_ITEMS, hasCombo, itemName, itemThumb, setWorn, SLOT_NAME, useWorn, wearImage, type Slot } from '../../characters/hats';
+import { CHAR_ITEMS, hasCombo, itemName, itemThumb, setWorn, SLOT_NAME, useWearImage, useWorn, type Slot } from '../../characters/hats';
 import type { CharKey } from '../../characters/svg';
 import { PROFILE } from '../../lib/store';
 import { Seg } from '../../ui/controls';
@@ -12,7 +12,7 @@ import { sfx } from '../dino/sfx';
 export { HangerIcon };
 
 function Preview({ who }: { who: CharKey }) {
-  const img = wearImage(who, useWorn(who), 110, 150);
+  const img = useWearImage(who, useWorn(who), 110, 150);
   return (
     <div className="cw-person">
       {img ? <img className="char char-img" src={img.src} style={img.style} alt={who} draggable={false} /> : <Character who={who} />}

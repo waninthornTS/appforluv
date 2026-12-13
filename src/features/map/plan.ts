@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { uid } from '../../lib/db';
 import { coll, useDataVersion } from '../../lib/store';
+import { pull } from '../../lib/sync';
 import type { Base } from '../../lib/types';
 import { PLACE_BY_ID, type Place } from './places';
 
@@ -16,10 +17,10 @@ export const TRANSPORT: Record<Transport, { emoji: string; label: string }> = {
   plane: { emoji: '✈️', label: 'เครื่องบิน' },
 };
 
-export interface Stop { id: string; placeId?: string; custom?: string; time?: string; via?: Transport; note?: string; done?: boolean }
+export interface Stop { id: string; placeId?: string; custom?: string; time?: string; via?: Transport; note?: string; done?: boolean; photos?: string[] }
 export interface DayPlan { id: string; title: string; date?: string; stops: Stop[] }
 export interface Hotel { zh?: string; address?: string; lat?: number; lng?: number }
-export interface PlanDoc extends Base { days: DayPlan[]; hotel?: Hotel }
+export interface PlanDoc extends Base { days: DayPlan[]; hotel?: Hotel; placePhotos?: Record<string, string[]> }
 
 export const PLAN_ID = 'gz-plan';
 
@@ -56,7 +57,19 @@ export function usePlan(): PlanDoc | undefined {
 }
 
 /** แก้แผนแล้วบันทึก (ซิงก์ให้อีกเครื่องเอง) */
-export async function editPlan(fn: (p: PlanDoc) => void) {
+let queue: Promise<unknown> = Promise.resolve();
+/**
+ * แก้แผนแล้วบันทึก (ซิงก์ให้อีกเครื่องเอง)
+ * กันสองคนบันทึกทับกัน: ก่อนแก้ทุกครั้งดึงแผนล่าสุดจากเซิร์ฟเวอร์ก่อน แล้วค่อยใส่การแก้ลงบนของล่าสุดนั้น
+ * (ไม่ใช่ทับด้วยสำเนาเก่าที่ค้างในหน้าจอ) และเรียงทีละคำสั่งในเครื่องเดียวกัน — ถ้าออฟไลน์/ดึงไม่ได้ ก็แก้จากของในเครื่อง
+ */
+export function editPlan(fn: (p: PlanDoc) => void): Promise<void> {
+  const run = queue.then(() => doEdit(fn));
+  queue = run.catch(() => undefined);
+  return run;
+}
+async function doEdit(fn: (p: PlanDoc) => void) {
+  await Promise.race([pull().catch(() => undefined), new Promise(r => setTimeout(r, 4000))]);
   const p = structuredClone(await load());
   fn(p);
   cache = (await coll.save('settings', p as never, { log: false })) as unknown as PlanDoc;

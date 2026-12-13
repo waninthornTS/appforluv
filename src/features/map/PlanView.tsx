@@ -1,5 +1,7 @@
 // แผนการเที่ยวรายวัน: อ่านง่ายเป็นไทม์ไลน์ — ไปจากไหน → ไปที่ไหน → ด้วยอะไร
 import { useState } from 'react';
+import { Photo } from '../../ui/controls';
+import { openLightbox } from '../../ui/overlays';
 import { addDay, editPlan, resolvePlace, TRANSPORT, usePlan, type DayPlan } from './plan';
 import { CAT } from './places';
 import { openDayEditor, openDriverCard, openHotelEditor, openStopEditor } from './sheets';
@@ -60,6 +62,9 @@ export function PlanView({ onShowRoute }: { onShowRoute: (dayId: string) => void
                         </button>
                         {p && <button className="mini" onClick={() => p.id === 'hotel' && !p.zh ? openHotelEditor() : openDriverCard(p)} aria-label="โชว์คนขับ">🚕</button>}
                       </div>
+                      {(() => { const ph = (s.photos?.length ? s.photos : plan.placePhotos?.[s.placeId || ''] || []).slice(0, 2); return ph.length > 0 && (
+                        <div className="stop-photos">{ph.map((id, k) => <Photo key={id} id={id} onClick={() => openLightbox(ph, k)} />)}</div>
+                      ); })()}
                     </li>
                   );
                 })}

@@ -5,7 +5,7 @@ import { boundsOf, GzMap, type MapPin } from './GzMap';
 import { PlanView } from './PlanView';
 import { resolvePlace, usePlan } from './plan';
 import { CAT, CITIES_INFO, PLACES, type CityId, type Place, type PlaceCat } from './places';
-import { NavLinks, openAddToPlan, openDriverCard, openHotelEditor } from './sheets';
+import { NavLinks, openAddToPlan, openDriverCard, openHotelEditor, PlacePhotos } from './sheets';
 import './map.css';
 
 let lastView: 'map' | 'plan' = 'map';
@@ -43,7 +43,7 @@ export default function MapPage() {
 
   return (
     <>
-      <header className="page-head"><div><h1>แผนที่จีน 🗺️</h1><div className="eyebrow">{CITIES_INFO[city].name} · {CITIES_INFO[city].zh}</div></div></header>
+      <header className="page-head"><div><h1>แผนเที่ยว 🗺️</h1></div></header>
       <Seg<CityId | 'plan'> className="top-seg" value={view === 'plan' ? 'plan' : city} onChange={v => { if (v === 'plan') setView('plan'); else { setView('map'); if (v !== city) setCity(v); } }} options={[['gz', '🗼 แผนที่กวางโจว'], ['sz', '🦖 แผนที่เสินเจิ้น'], ['plan', '📅 แผนการเที่ยว']]} />
 
       {view === 'plan' ? <PlanView onShowRoute={showRoute} /> : (
@@ -69,6 +69,7 @@ export default function MapPage() {
                 <button className="x" onClick={() => setSel(undefined)} aria-label="ปิด">✕</button>
                 <div className="hd"><span className="em">{sel.emoji}</span><div><h3>{sel.th}</h3>{sel.zh && <div className="zh">{sel.zh}</div>}</div></div>
                 <div className="meta"><span className="chip" style={{ background: CAT[sel.cat].color + '22', color: CAT[sel.cat].color }}>{CAT[sel.cat].emoji} {CAT[sel.cat].label}</span><span className="small muted">📍 {sel.area}</span></div>
+                <PlacePhotos placeId={sel.id} />
                 <p>{sel.desc}</p>
                 {sel.tip && <p className="tip">💡 {sel.tip}</p>}
                 <NavLinks p={sel} />

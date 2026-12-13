@@ -1,7 +1,7 @@
 // ฉากหน้าแรก: Ploy & Dream ยืนบนเนินหญ้า ท้องฟ้าเปลี่ยนตามเวลา กดปุ่มหัวใจด้านขวาแล้วสองคนกอดกัน
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Character, HEART_SVG } from '../../characters/Character';
-import { useWorn, wearImage } from '../../characters/hats';
+import { useWearImage, useWorn } from '../../characters/hats';
 import { HangerIcon, openCharWardrobe } from './CharWardrobe';
 import { PROFILE } from '../../lib/store';
 import type { Who } from '../../lib/types';
@@ -38,11 +38,11 @@ const HUG_MS = 3000;
 function Person({ who, name }: { who: Who; name: string }) {
   const mood = useMood(who); // อารมณ์ที่ตั้งจากหลังบ้าน
   const key = who === 'A' ? 'ploy' : 'dream';
-  const hat = wearImage(key, useWorn(key)); // แต่งตัวอยู่ → ใช้รูปแต่งตัวแทน (ตัวเท่าเดิม ยืนที่เดิม)
+  const worn = useWearImage(key, useWorn(key)); // แต่งตัวอยู่ → ใช้รูปแต่งตัวแทน (ตัวเท่าเดิม ยืนที่เดิม) รอรูปโหลดเสร็จก่อนค่อยสลับ
   return (
     <div className="char-wrap" data-who={who}>
       <div className="char-body">
-        {hat ? <img className="char char-img" src={hat.src} style={hat.style} alt={key} draggable={false} decoding="async" />
+        {worn ? <img className="char char-img" src={worn.src} style={worn.style} alt={key} draggable={false} decoding="async" />
           : <Character who={key} mood={mood} />}
         <i className="blush" />
       </div>

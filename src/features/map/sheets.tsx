@@ -1,7 +1,8 @@
 // แผนที่/แผนเที่ยว: การ์ดสถานที่, โชว์คนขับ, เพิ่ม-แก้จุดแวะ, แก้ที่พัก
-import { useRef, useState } from 'react';
-import { Field, Seg } from '../../ui/controls';
-import { confirmSheet, openSheet, toast } from '../../ui/overlays';
+import { useEffect, useRef, useState } from 'react';
+import { deletePhotos, savePhoto } from '../../lib/photos';
+import { Field, Photo, PhotoPicker, Seg, usePhotoDraft } from '../../ui/controls';
+import { confirmSheet, openLightbox, openSheet, toast } from '../../ui/overlays';
 import { addDay, editPlan, newStop, resolvePlace, TRANSPORT, usePlan, type Hotel, type Stop, type Transport } from './plan';
 import { amapLink, CAT, CITIES_INFO, googleLink, PLACES, type CityId, type Place } from './places';
 
@@ -85,6 +86,7 @@ function HotelEditor({ close }: { close: () => void }) {
 export function openStopEditor(dayId: string, stop?: Stop) {
   const remove = async (close: () => void) => {
     if (!stop || !await confirmSheet({ message: 'ลบจุดนี้ออกจากแผน?', ok: 'ลบ' })) return;
+    await deletePhotos(stop.photos);
     await editPlan(p => { const d = p.days.find(x => x.id === dayId); if (d) d.stops = d.stops.filter(x => x.id !== stop.id); });
     close();
   };
@@ -97,10 +99,18 @@ function StopEditor({ dayId, initial, close }: { dayId: string; initial?: Stop; 
   const plan = usePlan();
   const [s, setS] = useState<Stop>(() => initial ? { ...initial } : { ...newStop('canton-tower') });
   const [custom, setCustom] = useState(!!initial && !initial.placeId);
+  const draft = usePhotoDraft(initial?.photos);
+  const saved = useRef(false);
+  const rollback = useRef(draft.rollback);
+  rollback.current = draft.rollback;
+  useEffect(() => () => { if (!saved.current) rollback.current(); }, []); // ปิดโดยไม่บันทึก → ลบรูปที่เพิ่งเพิ่ม
   if (!plan) return null;
   const save = async () => {
     if (custom && !s.custom?.trim()) { toast('ใส่ชื่อที่จะไปด้วยนะ'); return; }
-    const rec: Stop = { ...s, placeId: custom ? undefined : s.placeId, custom: custom ? s.custom?.trim() : undefined };
+    if (draft.busy) { toast('รอรูปอัปโหลดแป๊บนึงน้า'); return; }
+    const rec: Stop = { ...s, placeId: custom ? undefined : s.placeId, custom: custom ? s.custom?.trim() : undefined, photos: draft.ids };
+    await draft.commit();
+    saved.current = true;
     await editPlan(p => {
       const d = p.days.find(x => x.id === dayId);
       if (!d) return;
@@ -125,6 +135,7 @@ function StopEditor({ dayId, initial, close }: { dayId: string; initial?: Stop; 
         ))}</div>
       </div>
       <Field label="โน้ต (เช่น ใช้เวลา ต้องจอง ร้านปิดวันไหน)"><textarea value={s.note || ''} onChange={e => setS({ ...s, note: e.target.value })} /></Field>
+      <div className="field"><span>รูปตัวอย่างสถานที่ (ไม่เกิน 2 รูป)</span><PhotoPicker draft={draft} max={2} label="เพิ่มรูป" /></div>
       <button className="btn btn-primary btn-block" type="submit">บันทึก</button>
     </form>
   );
@@ -169,6 +180,7 @@ function DayEditor({ dayId, close }: { dayId: string; close: () => void }) {
   const save = async () => { await editPlan(p => { const d = p.days.find(x => x.id === dayId); if (d) { d.title = (title ?? day.title).trim() || day.title; d.date = (date ?? day.date) || undefined; } }); close(); };
   const remove = async () => {
     if (!await confirmSheet({ message: `ลบ “${day.title}” ทั้งวัน (${day.stops.length} จุด)?`, ok: 'ลบวันนี้' })) return;
+    await deletePhotos(day.stops.flatMap(x => x.photos || []));
     await editPlan(p => { p.days = p.days.filter(x => x.id !== dayId); }); close();
   };
   return (
@@ -194,3 +206,41 @@ function DayEditor({ dayId, close }: { dayId: string; close: () => void }) {
 }
 
 export { resolvePlace, CAT };
+
+/** รูปตัวอย่างของสถานที่ (ไม่เกิน 2 รูป) — เพิ่ม/ลบ/กดดูเต็มจอได้ เก็บในแผนเที่ยว ใช้เป็นรูปตัวอย่างในจุดแวะที่ไม่ได้ใส่รูปเอง */
+export function PlacePhotos({ placeId }: { placeId: string }) {
+  const plan = usePlan();
+  const [busy, setBusy] = useState(false);
+  const ids = plan?.placePhotos?.[placeId] || [];
+  const add = async (files: File[]) => {
+    setBusy(true);
+    try {
+      for (const f of files.slice(0, 2 - ids.length)) {
+        const id = await savePhoto(f);
+        await editPlan(p => { const cur = p.placePhotos?.[placeId] || []; if (cur.length < 2) p.placePhotos = { ...p.placePhotos, [placeId]: [...cur, id] }; });
+      }
+    } catch { toast('อัปโหลดรูปไม่สำเร็จ 😢'); }
+    setBusy(false);
+  };
+  const remove = async (id: string) => {
+    await deletePhotos([id]);
+    await editPlan(p => { p.placePhotos = { ...p.placePhotos, [placeId]: (p.placePhotos?.[placeId] || []).filter(x => x !== id) }; });
+  };
+  if (!plan) return null;
+  return (
+    <div className="place-photos">
+      {ids.map((id, i) => (
+        <div key={id} className="pp">
+          <Photo id={id} onClick={() => openLightbox(ids, i)} />
+          <button type="button" className="rm" onClick={() => remove(id)} aria-label="ลบรูป">✕</button>
+        </div>
+      ))}
+      {busy && <div className="pp loading"><div className="spinner" /></div>}
+      {ids.length + (busy ? 1 : 0) < 2 && (
+        <label className="pp add"><b>＋</b>เพิ่มรูป
+          <input type="file" accept="image/*" multiple onChange={e => { const f = [...(e.target.files || [])]; e.target.value = ''; add(f); }} />
+        </label>
+      )}
+    </div>
+  );
+}

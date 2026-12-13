@@ -2,7 +2,7 @@
 // รูปตัวละครแต่งตัวเจนจาก Gemini (scripts/char-hat.mjs) เก็บที่ src/assets/characters/hats/<ploy|dream>-<ชื่อรูป>.webp
 //   ชื่อรูป: <ชุด> | <หัว> | <ชุด>_<หัว>  เช่น outfit-santa, hat-santa, outfit-santa_hat-santa
 //   พร้อม char-hats.json (ตำแหน่ง/ขนาดเทียบกับรูปเดิม) — ใส่แล้วบันทึกในเครื่องนี้ (localStorage)
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { createStore, useStore } from '../lib/signal';
 import META_JSON from './char-hats.json';
 import type { CharKey } from './svg';
@@ -64,6 +64,29 @@ export function wearImage(who: CharKey, w: Worn, boxW = 140, boxH = 188): { src:
     src: URLS[key],
     style: { width: m.w * k, height: m.h * k, maxWidth: 'none', objectFit: 'fill', marginTop: -m.oy * k, marginLeft: (boxW - m.bw * k) / 2 - m.ox * k },
   };
+}
+
+/** เหมือน wearImage แต่รอให้รูปโหลดเสร็จก่อนค่อยสลับ — ระหว่างรอยังเห็นรูปเดิม (หรือตัวปกติ) ไม่ใช่ที่ว่างเปล่า */
+export function useWearImage(who: CharKey, w: Worn, boxW = 140, boxH = 188) {
+  const target = wearImage(who, w, boxW, boxH);
+  const [shown, setShown] = useState<typeof target>();
+  const src = target?.src;
+  useEffect(() => {
+    if (!src) { setShown(undefined); return; }
+    let on = true, timer: ReturnType<typeof setTimeout> | undefined;
+    // โหลดไม่ขึ้น (เน็ตมือถือสะดุด) → ลองใหม่ด้วย URL ที่ต่างออกไปสูงสุด 4 ครั้ง ไม่ให้ค้างเป็นรูปแตก
+    const tryLoad = (n: number) => {
+      const url = n ? `${src}${src.includes('?') ? '&' : '?'}r=${n}` : src;
+      const im = new Image();
+      im.onload = () => { if (on) setShown({ ...wearImage(who, w, boxW, boxH)!, src: url }); };
+      im.onerror = () => { if (on && n < 4) timer = setTimeout(() => tryLoad(n + 1), 600 * (n + 1)); };
+      im.src = url;
+    };
+    tryLoad(0);
+    return () => { on = false; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src, who, boxW, boxH]);
+  return src ? shown : undefined; // รอโหลดอยู่/โหลดพลาด → ยังเห็นรูปล่าสุดที่โหลดสำเร็จ (หรือตัวปกติ)
 }
 
 // รูปตัวอย่างของชิ้นนั้น (ในตู้) — รูปชิ้นเดี่ยวๆ ไม่มีคนใส่ (src/assets/outfits/<id>.webp, ทำด้วย scripts/item-thumb.mjs)

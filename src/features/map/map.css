@@ -2,7 +2,7 @@
 .map-chips { margin-top: 10px; }
 .route-chips { align-items: center; margin-top: 2px; }
 .gz-wrap { position: relative; margin-top: 10px; }
-.gzmap { position: relative; height: min(62vh, 560px); min-height: 340px; border-radius: 24px; overflow: hidden; background: #F5EFDF; border: 3px solid var(--cream, #fff); box-shadow: 0 6px 0 var(--beige-d, #E8DCC8), 0 12px 24px rgba(60, 40, 90, .15); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.gzmap { position: relative; height: min(44vh, 420px); min-height: 300px; border-radius: 24px; overflow: hidden; background: #F5EFDF; border: 3px solid var(--cream, #fff); box-shadow: 0 6px 0 var(--beige-d, #E8DCC8), 0 12px 24px rgba(60, 40, 90, .15); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .gzmap:active { cursor: grabbing; }
 .gzmap svg { display: block; }
 .gz-pin { cursor: pointer; }
@@ -81,3 +81,13 @@
 .sort-row .no { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--pink-l); color: var(--pink-d); display: grid; place-items: center; font-size: 12px; }
 .sort-row .nm { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sort-row .grip { flex: none; width: 44px; height: 40px; border-radius: 12px; background: var(--pink-l); color: var(--pink-d); font-size: 20px; touch-action: none; cursor: grab; }
+
+.stop-photos { display: flex; gap: 8px; margin: 6px 0 2px 50px; }
+.stop-photos img { width: 84px; height: 84px; border-radius: 14px; object-fit: cover; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(60, 40, 60, .2); cursor: zoom-in; }
+.place-photos { display: flex; gap: 8px; margin: 8px 0 4px; }
+.place-photos .pp { position: relative; width: 78px; height: 78px; border-radius: 14px; overflow: hidden; background: var(--pink-l); display: grid; place-items: center; flex: none; }
+.place-photos .pp img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+.place-photos .pp .rm { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; font-size: 11px; }
+.place-photos .pp.add { border: 2px dashed var(--pink); color: var(--pink-d); font-size: 11px; font-weight: 700; text-align: center; cursor: pointer; background: #fff; align-content: center; }
+.place-photos .pp.add b { display: block; font-size: 20px; line-height: 1; }
+.place-photos .pp.add input { display: none; }
